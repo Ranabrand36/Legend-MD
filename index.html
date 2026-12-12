@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Connect your WhatsApp account to LEGEND-MD.">
+  <title>LEGEND-MD — WhatsApp Bot Platform</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111f;--panel:#101e31;--line:#203650;--text:#edf5ff;--muted:#9bb0c8;--cyan:#43d9e8;--blue:#438bff;--good:#47d7a1;--warn:#ffd17a}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#12365a 0,transparent 42%),linear-gradient(145deg,#07111f,#091827 65%,#0b2034);font-family:Inter,system-ui,Arial,sans-serif;color:var(--text);display:flex;justify-content:center;padding:34px 16px}
+    main{width:min(100%,760px)}header{text-align:center;margin:16px 0 28px}.logo{width:62px;height:62px;border-radius:19px;margin:auto auto 14px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:#041321;font-weight:900;font-size:22px;box-shadow:0 12px 40px #1aa6c755}h1{font-size:clamp(28px,6vw,42px);letter-spacing:-1.5px;margin:0}header p{color:var(--muted);margin:9px 0 0}.panel{background:#101e31ed;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,32px);box-shadow:0 24px 70px #0005;margin-bottom:16px}.eyebrow{color:var(--cyan);font-size:12px;letter-spacing:1.8px;font-weight:800;text-transform:uppercase}h2{font-size:20px;margin:8px 0 7px}.hint{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 20px}label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}input{width:100%;background:#081525;border:1px solid #2b4662;border-radius:12px;color:white;font-size:17px;padding:15px;outline:none}input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #43d9e822}button{width:100%;border:0;border-radius:12px;padding:15px 18px;margin-top:13px;font-weight:800;font-size:15px;color:#041321;background:linear-gradient(100deg,var(--cyan),#69b9ff);cursor:pointer}button:disabled{opacity:.55;cursor:wait}.status{margin-top:18px;padding:15px;border:1px solid var(--line);background:#081525;border-radius:13px;display:none}.status.show{display:block}.status-line{display:flex;justify-content:space-between;gap:12px;align-items:center}.pill{font-size:12px;font-weight:800;padding:6px 10px;border-radius:30px;background:#263a52;color:var(--muted)}.pill.online{background:#123d35;color:var(--good)}.code{font-size:clamp(26px,7vw,36px);font-weight:900;letter-spacing:5px;text-align:center;color:var(--cyan);padding:15px 5px}.steps{color:var(--muted);font-size:14px;line-height:1.8;padding-left:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#081525;border:1px solid var(--line);border-radius:13px;padding:14px}.stat strong{display:block;font-size:23px}.stat span{color:var(--muted);font-size:12px}.notice{color:var(--muted);font-size:12px;line-height:1.6;text-align:center;margin:20px 8px}#message{color:var(--warn);font-size:13px;margin-top:12px;min-height:18px}@media(max-width:520px){body{padding-top:18px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}}
+  </style>
+</head>
+<body>
+<main>
+  <header><div class="logo">LH</div><h1>LEGEND-MD</h1><p>Your WhatsApp automation platform</p></header>
+  <section class="panel">
+    <div class="eyebrow">Connect account</div><h2>Link your WhatsApp</h2>
+    <p class="hint">Country code ke sath number enter karein. Pairing code milne par WhatsApp ke Linked Devices section mein enter karein.</p>
+    <form id="connectForm"><label for="phone">WhatsApp phone number</label><input id="phone" name="phoneNumber" type="tel" inputmode="numeric" autocomplete="tel" placeholder="923001234567" minlength="7" maxlength="18" required><button id="connectButton" type="submit">Generate Pairing Code</button></form>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div id="statusBox" class="status"><div class="status-line"><strong id="statusTitle">Session status</strong><span id="statusPill" class="pill">Starting</span></div><div id="pairingCode" class="code" hidden></div><ol class="steps" id="instructions" hidden><li>Open WhatsApp on your phone.</li><li>Go to <b>Linked Devices</b>.</li><li>Choose <b>Link a Device</b>, then <b>Link with phone number instead</b>.</li><li>Enter the pairing code shown above.</li></ol></div>
+  </section>
+  <section class="panel"><div class="eyebrow">Runtime overview</div><h2>Platform status</h2><div class="stats"><div class="stat"><strong id="serverStatus">—</strong><span>Server status</span></div><div class="stat"><strong id="activeUsers">—</strong><span>Active users</span></div><div class="stat"><strong id="totalSessions">—</strong><span>Total sessions</span></div></div></section>
+  <p class="notice">LEGEND-MD is provided free. Never share your pairing code with anyone. This page keeps your session access in a secure, HttpOnly browser cookie.</p>
+</main>
+<script>
+(() => {
+  const form=document.getElementById('connectForm'),button=document.getElementById('connectButton'),message=document.getElementById('message'),box=document.getElementById('statusBox'),pill=document.getElementById('statusPill'),code=document.getElementById('pairingCode'),instructions=document.getElementById('instructions');
+  let pollHandle=null;
+  const pretty=s=>String(s||'starting').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw new Error('No active session');const d=await r.json();box.classList.add('show');document.getElementById('statusTitle').textContent='WhatsApp session';pill.textContent=pretty(d.status);pill.className='pill'+(d.status==='online'?' online':'');if(d.pairingCode){code.hidden=false;code.textContent=d.pairingCode;instructions.hidden=false;}else if(d.status==='online'){code.hidden=true;instructions.hidden=true;message.textContent='WhatsApp connected successfully.';}else{code.hidden=true;instructions.hidden=true;}if(['online','start-error','needs-pairing','connection-paused'].includes(d.status)&&pollHandle){clearInterval(pollHandle);pollHandle=null;}}catch(e){/* no active session yet or temporary network issue */}}
+  form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;message.textContent='Requesting a secure pairing session…';try{const r=await fetch('/api/connect',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phoneNumber:document.getElementById('phone').value})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not start session.');message.textContent='Session created. Waiting for pairing code…';box.classList.add('show');if(pollHandle)clearInterval(pollHandle);await refresh();pollHandle=setInterval(refresh,5000);}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
+  async function overview(){try{const r=await fetch('/api/overview',{cache:'no-store'});if(!r.ok)return;const d=await r.json();document.getElementById('serverStatus').textContent=pretty(d.serverStatus);document.getElementById('activeUsers').textContent=d.activeUsers;document.getElementById('totalSessions').textContent=d.totalSessions;}catch(e){}}
+  overview();setInterval(overview,30000);refresh();
+})();
+</script>
+</body>
+</html>
